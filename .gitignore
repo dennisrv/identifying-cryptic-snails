@@ -1,0 +1,11 @@
+__pycache__
+.ipynb_checkpoints
+.mypy_cache
+results/**/*
+logs/**/*
+data/**/*
+*cache.json.gz
+sam_vit_*
+.vscode
+.idea
+.pytest_cache
