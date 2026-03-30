@@ -1,4 +1,4 @@
-from experiments.experiment_run import Experiment
+from experiments.experiment import Experiment
 from src.experiments.training.online_siamese_classification import OnlineSiameseClassification
 from src.experiments.training.online_triplet_classification import OnlineTripletClassification
 from src.experiments.validation.holdout import Holdout

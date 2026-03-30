@@ -1,4 +1,4 @@
-from experiments.experiment_run import Experiment
+from experiments.experiment import Experiment
 from src.experiments import Crossvalidation
 from src.experiments.training.online_arc_face_classification import OnlineArcFaceClassification
 from src.experiments.training.online_cos_face_classification import OnlineCosFaceClassification

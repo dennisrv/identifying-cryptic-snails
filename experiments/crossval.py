@@ -1,4 +1,4 @@
-from experiments.experiment_run import Experiment
+from experiments.experiment import Experiment
 from src.experiments import Crossvalidation
 
 
