@@ -5,7 +5,7 @@ with _Radomaniola_ as model genus.
 
 ## Dataset download
 
-The dataset can be obtained from [zenodo link](zenodo link).
+The dataset can be obtained from [https://doi.org/10.5281/zenodo.18745386](https://doi.org/10.5281/zenodo.18745386).
 Before running experiments adapt the dataset directory in `experiments/experiment.py` to reflect the local data setup.
 
 ## Installation
