@@ -30,7 +30,7 @@ class CustomTensorDataset(TensorDataset):
                        device: str = "cpu") -> CustomTensorDataset:
         tensor_values = [
             torch.stack(
-                [torch.tensor(a) for a in df[col].values], dim=0
+                [t.detach().clone() for t in df[col].values], dim=0
             ).to(device)
             for col in tensor_columns
         ]

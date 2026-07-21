@@ -1,7 +1,5 @@
-from .embedding import EmbeddingConfig, EmbeddingDistance, EmbeddingNetwork
-from .embedding_classifier import EmbeddingClassifierConfig, EmbeddingClassifierNetwork
-from .model_config import ModelConfig
-from .multimodal import MultimodalConfig, MultimodalNetwork
-from .pretrained.efficientnet import EfficientNetConfig
-from .pretrained.mobilenet import MobileNetConfig
-from .pretrained.resnet import ResNetConfig
+from .embedding import EmbeddingSpec, EmbeddingNetwork
+from .embedding_classifier import EmbeddingClassifierSpec, EmbeddingClassifierNetwork
+from .model_spec import ModelSpec, Mlp
+from .multimodal import MultimodalSpec, MultimodalNetwork
+from .temperature import TemperatureScaler, find_temperature_scaler, fit_temperature

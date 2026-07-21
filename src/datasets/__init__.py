@@ -4,7 +4,7 @@ import torch
 from torchvision import datasets, transforms
 
 
-def apply_multimodal_augs(x, augs):
+def apply_multimodal_augs(augs, x):
     if augs is None:
         return x
     # assumptions:
@@ -20,6 +20,7 @@ def apply_multimodal_augs(x, augs):
 
 
 from .custom_tensor_dataset import CustomTensorDataset
+from .radomaniola import SnailDataModule, RadomaniolaDataModule
 
 
 def compute_mean_std_for_dataset(dataset_dir: Path, transform=None):

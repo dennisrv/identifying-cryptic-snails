@@ -9,3 +9,7 @@ sam_vit_*
 .vscode
 .idea
 .pytest_cache
+.claude
+scratch
+notebooks/data
+notebooks/outputs

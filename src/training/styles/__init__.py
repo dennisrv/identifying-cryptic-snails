@@ -1,0 +1,5 @@
+from src.training.styles.self_supervised_classification import SelfSupervisedClassificationTraining
+from src.training.styles.supervised.classification import ClassificationTraining
+from src.training.styles.supervised.embedding_classification import EmbeddingClassificationTraining
+from src.training.styles.supervised.embedding_knn import EmbeddingKnnTraining
+from .training_base import TrainingBase

@@ -1,40 +1,48 @@
-from experiments.experiment import Experiment
-from src.experiments import Crossvalidation
-from src.experiments.training.online_arc_face_classification import OnlineArcFaceClassification
-from src.experiments.training.online_cos_face_classification import OnlineCosFaceClassification
-from src.experiments.training.online_easyhard_classification import OnlineEasyHardClassification
-from src.experiments.training.online_margin_classification import OnlineMarginClassification
-from src.experiments.training.online_normalized_softmax_classification import OnlineNormalizedSoftmaxClassification
-from src.experiments.training.online_siamese_classification import OnlineSiameseClassification
-from src.experiments.training.online_soft_triple_classification import OnlineSoftTripleClassification
-from src.experiments.training.online_triplet_classification import OnlineTripletClassification
+from experiments.experiment_base import ExperimentBase, ExperimentSettings
+from src.training.styles import embedding_strategies as strats
+from src.training.styles.unsupervised.byol import ByolTraining
+from src.training.styles.unsupervised.dino import DinoTraining
+from src.training.styles.unsupervised.self_supervised_embedding import SelfSupervisedEmbeddingTraining
+from src.training.validation import CrossValidation
 
 
-class OnlineEmbeddingExperiment(Experiment):
+class OnlineEmbeddingExperiment(ExperimentBase):
     DEFAULT_EXPERIMENT_NAME = "embeddings"
 
-    def get_validation(self, targets, collection_sites):
-        return Crossvalidation(k=self.repeats, targets=targets, balanced=True, random_state=self.random_state)
+    run_settings = ExperimentSettings(
+        baseline=False,
+        sup_embeddings=True,
+        sup_embeddings_classification=True,
+        ssl_embeddings=True,
+        ssl_embeddings_classification=True,
+    )
 
-    @property
-    def embedding_models_configs(self):
-        return [
-            ('siamese', OnlineSiameseClassification, False),
-            ('siamese_dyn', OnlineSiameseClassification, True),
-            ('triplet', OnlineTripletClassification, False),
-            ('triplet_dyn', OnlineTripletClassification, True),
-            ('margin', OnlineMarginClassification, False),
-            ('easyhard', OnlineEasyHardClassification, False),
-            ('soft_triple', OnlineSoftTripleClassification, False),
-            ('n_softmax', OnlineNormalizedSoftmaxClassification, False),
-            ('cos_face', OnlineCosFaceClassification, False),
-            ('arc_face', OnlineArcFaceClassification, False),
-        ]
+    embedding_strategies_supervised = [
+        ('siamese', strats.Siamese, False),
+        ('siamese_dyn', strats.Siamese, True),
+        ('triplet', strats.Triplet, False),
+        ('triplet_dyn', strats.Triplet, True),
+        ('margin', strats.Margin, False),
+        ('easyhard', strats.EasyHardTriplet, False),
+        ('soft_triple', strats.SoftTriple, False),
+        ('n_softmax', strats.NormalizedSoftmax, False),
+        ('cos_face', strats.CosFace, False),
+        ('arc_face', strats.ArcFace, False),
+        ('sup_con', strats.SupCon, False),
+    ]
 
-    def create_training_configurations(self, image_dataset, multimodal_dataset, species_distances, validation,
-                                       experiment_path):
-        return self.create_embedding_experiments(image_dataset, multimodal_dataset, species_distances, validation,
-                                                 experiment_path)
+    embedding_strategies_unsupervised = [
+        ("info_nce", SelfSupervisedEmbeddingTraining, False),
+        ("info_nce", SelfSupervisedEmbeddingTraining, True),
+        ('byol', ByolTraining, False),
+        ('byol', ByolTraining, True),
+        ('dino', DinoTraining, False),
+        ('dino', DinoTraining, True),
+    ]
+
+    def get_validation(self):
+        return CrossValidation(n_splits=self.folds, repeats=self.repeats, balance="train",
+                               stratify="target", random_state=self.random_state)
 
 
 if __name__ == "__main__":

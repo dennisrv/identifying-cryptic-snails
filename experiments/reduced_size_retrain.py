@@ -1,37 +1,32 @@
-import functools
+from experiments.experiment_base import ExperimentSettings
+from experiments.iterative_retrain import IterativeRetrainExperiment
+from src.training.validation import ReducedSizeFullRetrainingHoldout
 
-from experiments.experiment import Experiment
-from src.experiments.validation.reduced_size_full_retraining import ReducedSizeFullRetrainingHoldout
 
-
-class ReducedSizeFullRetrainingExperiment(Experiment):
+class ReducedSizeRetrainExperiment(IterativeRetrainExperiment):
     DEFAULT_EXPERIMENT_NAME = "reduced_size_retrain"
 
-    def get_validation(self, targets, collection_sites):
-        return functools.partial(ReducedSizeFullRetrainingHoldout,
-                                 targets=targets,
-                                 holdout_attribute=collection_sites,
-                                 n_holdout_samples=[0, 1, 2, 3],
-                                 max_sites_per_class=2,
-                                 max_samples_per_site=5,
-                                 repeats=self.repeats,
-                                 balance=False,
-                                 random_state=self.random_state
-                                 )
+    # Restated rather than inherited from IterativeRetrainExperiment on purpose: the two experiments'
+    # run selections are decoupled, so changing the parent's settings does not silently alter this one.
+    run_settings = ExperimentSettings(
+        baseline=True,
+        sup_embeddings_classification=True,
+        ssl_embeddings_classification=True
+    )
 
-    def create_training_configurations(self, image_dataset, multimodal_dataset, species_distances, validation,
-                                       experiment_path):
-        all_experiments = []
-        for holdout_class in [5, 6, 14, 15]:
-            _validation = validation(holdout_class=holdout_class)
-            experiments = super().create_training_configurations(image_dataset, multimodal_dataset, species_distances,
-                                                                 _validation, experiment_path)
-            for ex in experiments:
-                ex.name = f"{ex.name}-{holdout_class}"
-
-            all_experiments += experiments
-        return all_experiments
+    def get_validation(self):
+        return ReducedSizeFullRetrainingHoldout(
+            holdout_attribute="site",
+            holdout_classes=[5, 14],
+            n_holdout_samples=[0, 1, 2, 3],
+            max_sites_per_class=2,
+            max_samples_per_site=5,
+            folds=self.folds,
+            repeats=self.repeats,
+            balance="train",
+            random_state=self.random_state
+        )
 
 
 if __name__ == "__main__":
-    ReducedSizeFullRetrainingExperiment.run_experiment()
+    ReducedSizeRetrainExperiment.run_experiment()

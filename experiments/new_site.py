@@ -1,28 +1,33 @@
-from experiments.experiment import Experiment
-from src.experiments.training.online_siamese_classification import OnlineSiameseClassification
-from src.experiments.training.online_triplet_classification import OnlineTripletClassification
-from src.experiments.validation.holdout import Holdout
+from experiments.experiment_base import ExperimentBase, ExperimentSettings
+from src.training.validation import Holdout
 
 
-class NewSiteExperiment(Experiment):
+class NewSiteExperiment(ExperimentBase):
+    """Cross-site generalization: whole collection sites are held out as the test set. The held-out
+    species are still labeled at other sites, so they are scored as known classes at test time.
+
+    ``Holdout`` exposes the held-out site as a per-split unlabeled pool, so the default run set runs,
+    on *identical* splits: the supervised baselines/embedding runs, the self-supervised runs trained on
+    labeled data only, and a ``+unlabeled`` variant of each self-supervised run that additionally trains
+    (transductively) on the unlabeled held-out-site samples. The paired ``+unlabeled`` vs. labeled-only
+    delta isolates the value of the unlabeled target-site data -- the variant-A transductive SSL setup
+    that previously lived in the separate ``self_supervised_site`` experiment.
+    """
     DEFAULT_EXPERIMENT_NAME = "new_site"
 
-    @property
-    def embedding_models_configs(self):
-        return [
-            ('siamese', OnlineSiameseClassification, False),
-            ('siamese_dyn', OnlineSiameseClassification, True),
-            ('triplet', OnlineTripletClassification, False),
-            ('triplet_dyn', OnlineTripletClassification, True),
-        ]
+    run_settings = ExperimentSettings(
+        baseline=True,
+        sup_embeddings_classification=True,
+        ssl_embeddings_classification=True,
+    )
 
-    def get_validation(self, targets, collection_sites):
+    def get_validation(self):
         return Holdout(
-            targets=targets,
+            holdout_attribute="site",
             holdout_classes=[6, 7, 15, 18, 23, 27],
-            holdout_attribute=collection_sites,
+            folds=self.folds,
             repeats=self.repeats,
-            balance=True,
+            balance="train",
             random_state=self.random_state
         )
 

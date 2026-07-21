@@ -1,34 +1,35 @@
-import functools
-
-from experiments.experiment import Experiment
-from src.experiments.validation.full_retrain_holdout import FullRetrainHoldout
+from experiments.experiment_base import ExperimentBase, ExperimentSettings
+from src.training.validation import RetrainingHoldout
 
 
-class IterativeRetrainExperiment(Experiment):
+class IterativeRetrainExperiment(ExperimentBase):
+    """Iteratively retrain as labeled samples from an unseen held-out site are added one at a time.
+
+    ``RetrainingHoldout`` exposes the not-yet-promoted held-out remainder as a per-split unlabeled pool,
+    so on *identical* splits the default run set runs the supervised baselines/embedding runs, the
+    self-supervised runs trained on the labeled selection only, and a ``+unlabeled`` variant of each
+    self-supervised run that additionally trains (transductively) on the unlabeled remainder. The paired
+    ``+unlabeled`` vs. labeled-only delta tests whether the unlabeled target-site samples help few-shot
+    adaptation as the labeled budget grows.
+    """
     DEFAULT_EXPERIMENT_NAME = "iterative_retrain"
 
-    def get_validation(self, targets, collection_sites):
-        return functools.partial(FullRetrainHoldout,
-                                 targets=targets,
-                                 holdout_attribute=collection_sites,
-                                 n_holdout_samples=[1, 2, 3, 5, 7, 10],
-                                 repeats=self.repeats,
-                                 balance=True,
-                                 random_state=self.random_state
-                                 )
+    run_settings = ExperimentSettings(
+        baseline=True,
+        sup_embeddings_classification=True,
+        ssl_embeddings_classification=True
+    )
 
-    def create_training_configurations(self, image_dataset, multimodal_dataset, species_distances, validation,
-                                       experiment_path):
-        all_experiments = []
-        for holdout_class in [5, 6, 14, 15]:
-            _validation = validation(holdout_class=holdout_class)
-            experiments = super().create_training_configurations(image_dataset, multimodal_dataset, species_distances,
-                                                                 _validation, experiment_path)
-            for ex in experiments:
-                ex.name = f"{ex.name}-{holdout_class}"
-
-            all_experiments += experiments
-        return all_experiments
+    def get_validation(self):
+        return RetrainingHoldout(
+            holdout_attribute="site",
+            holdout_classes=[5, 14],
+            n_holdout_samples=[1, 2, 3, 4, 5],
+            folds=self.folds,
+            repeats=self.repeats,
+            balance="train",
+            random_state=self.random_state
+        )
 
 
 if __name__ == "__main__":

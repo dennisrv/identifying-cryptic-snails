@@ -2,62 +2,63 @@ from __future__ import annotations
 
 import torch.nn as nn
 
-from .embedding import EmbeddingNetwork, EmbeddingConfig
-from .model_config import ModelConfig
+from .model_spec import ModelSpec, ModelWithEncoder
+from .temperature import TemperatureScaler
 
 
-class EmbeddingClassifierNetwork(EmbeddingNetwork):
+class EmbeddingClassifierNetwork(ModelWithEncoder):
     embedding_network: nn.Module
     normalize: bool
-    num_classes: int
+    n_outputs: int
 
     def __init__(
             self,
+            n_outputs: int,
             embedding_network: nn.Module,
-            embedding_dimension: int,
-            num_classes: int,
-            normalize=False,
-            hidden_layer_size=64,
+            embedding_dim: int,
+            temperature_scaling: bool = False,
     ):
-        super().__init__(embedding_network=embedding_network, normalize=normalize)
-        self.num_classes = num_classes
-        self.embedding_dimension = embedding_dimension
+        super().__init__()
+        self.n_outputs = n_outputs
+        self.embedding_dim = embedding_dim
+        self.embedding_network = embedding_network
         self.classifier = nn.Sequential(
-            nn.Linear(
-                in_features=self.embedding_dimension, out_features=hidden_layer_size
-            ),
-            nn.SiLU(),
-            nn.Dropout(p=0.2, inplace=True),
-            nn.Linear(in_features=hidden_layer_size, out_features=num_classes),
+            nn.BatchNorm1d(num_features=self.embedding_dim),
+            nn.Dropout(p=0.2),
+            nn.Linear(in_features=self.embedding_dim, out_features=self.n_outputs),
         )
+        # post-hoc calibration layer (Guo et al. 2017). A no-op (T=1) until fitted on the validation
+        # set; the fitted value lives in the state_dict, so a reloaded model is calibrated automatically.
+        # ``get_embedding``/``get_encoder`` bypass it, so the embedding space (and kNN probe) is unaffected.
+        self.temperature = TemperatureScaler() if temperature_scaling else nn.Identity()
+
+    def get_encoder(self):
+        return self.embedding_network
 
     def forward(self, x):
-        embedding = self.get_embedding(x)
-        return self.classifier(embedding)
+        embedding = self.embedding_network(x)
+        return self.temperature(self.classifier(embedding))
 
 
-class EmbeddingClassifierConfig(EmbeddingConfig):
+class EmbeddingClassifierSpec(ModelSpec):
 
-    def __init__(
-            self,
-            embedding_network_config: ModelConfig,
-            embedding_dimension: int,
-            normalize_embeddings: bool,
-            weights_path=None
-    ) -> None:
-        super().__init__(embedding_network_config, embedding_dimension, normalize_embeddings, weights_path)
+    def __init__(self, embedding_spec: ModelSpec, embedding_dim: int = None, n_outputs: int = None,
+                 temperature_scaling: bool = False, weights_path=None) -> None:
+        super().__init__(n_outputs, weights_path)
+        self.embedding_spec = embedding_spec
+        self.embedding_dim = embedding_dim
+        self.temperature_scaling = temperature_scaling
 
-    def _get_model(self, num_classes: int = None) -> EmbeddingClassifierNetwork:
-        embedding_network = self.embedding_network_config._get_model(
-            self.embedding_dimension
-        )
+    def _build_model(self) -> EmbeddingClassifierNetwork:
+        embedding_network = self.embedding_spec.build(n_outputs=self.embedding_dim)
+
         return EmbeddingClassifierNetwork(
-            embedding_network,
-            embedding_dimension=self.embedding_dimension,
-            num_classes=num_classes,
-            normalize=self.normalize_embeddings,
+            n_outputs=self.n_outputs,
+            embedding_network=embedding_network,
+            embedding_dim=self.embedding_dim,
+            temperature_scaling=self.temperature_scaling,
         )
 
     @property
     def name(self):
-        return f"embedding_classifier({self.embedding_network_config.name},dim={self.embedding_dimension},n={self.normalize_embeddings})"
+        return f"embedding_classifier({self.embedding_spec.name})"
